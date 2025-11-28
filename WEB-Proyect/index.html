@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - TeleSalesPro Cloud</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Configuración visual -->
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { primary: '#00C8F8', secondary: '#0B2742', success: '#5CB615', darkbg: '#0f172a' } } } }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .bg-gradient-animate { background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab); background-size: 400% 400%; animation: gradient 15s ease infinite; }
+        .dark .bg-gradient-animate { background: linear-gradient(-45deg, #0f172a, #1e293b, #0B2742, #111827); }
+        @keyframes gradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .glass { backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-darkbg text-gray-800 dark:text-gray-100 min-h-screen transition-colors duration-300">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-2"></div>
+
+    <section id="login-module" class="min-h-screen flex items-center justify-center bg-gradient-animate p-4">
+        <div class="w-full max-w-md bg-white/90 dark:bg-slate-800/90 glass rounded-2xl shadow-2xl p-8 transform transition-all hover:scale-[1.01]">
+            <div class="text-center mb-8">
+                <div class="mx-auto w-16 h-16 bg-primary rounded-full flex items-center justify-center mb-4 shadow-lg shadow-primary/50">
+                    <i class="fa-solid fa-cloud text-3xl text-white"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 dark:text-white">Portal Vendedores</h1>
+                <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Acceso Seguro Cloud</p>
+            </div>
+
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Correo Electrónico</label>
+                    <input type="email" id="email" class="block w-full pl-3 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-slate-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary" placeholder="usuario@empresa.com" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Contraseña</label>
+                    <input type="password" id="password" class="block w-full pl-3 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-slate-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="btn-login" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-500 transition-all shadow-lg shadow-primary/30">
+                    Ingresar al Sistema
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- LÓGICA ENCRIPTADA (Módulo) -->
+    <script type="module">
+        import { auth_login, auth_monitor, ui_showToast } from './utilities.js';
+
+        // Iniciar monitor de seguridad
+        auth_monitor('login');
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login');
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+
+            try {
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Conectando...';
+                btn.disabled = true;
+                
+                await auth_login(email, pass);
+                ui_showToast('Credenciales aceptadas', 'success');
+                // La redirección la maneja auth_monitor automáticamente
+            } catch (error) {
+                btn.innerHTML = 'Ingresar al Sistema';
+                btn.disabled = false;
+                ui_showToast('Error de acceso: Verifique sus datos', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

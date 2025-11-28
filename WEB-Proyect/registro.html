@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es" class="">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro Cloud - TeleSalesPro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Librerías PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { primary: '#00C8F8', secondary: '#0B2742', success: '#5CB615', darkbg: '#0f172a' } } } }
+    </script>
+    <style>
+        .hidden-section { display: none !important; }
+        #contract-preview-container { font-family: 'Times New Roman', Times, serif; line-height: 1.6; }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-darkbg text-gray-800 dark:text-gray-100 min-h-screen">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-2"></div>
+
+    <div id="dashboard-module" class="min-h-screen flex flex-col">
+        <!-- Navbar simplificado -->
+        <nav class="bg-white dark:bg-slate-900 shadow-md p-4 flex justify-between items-center">
+            <div class="font-bold text-xl">TeleSales<span class="text-primary">Cloud</span></div>
+            <div class="flex gap-4 items-center">
+                <span id="nav-username" class="text-sm font-semibold text-primary">Usuario</span>
+                <button id="btn-theme" class="text-gray-500"><i class="fa-solid fa-moon"></i></button>
+                <button id="btn-logout" class="text-red-500 text-sm font-bold">Salir</button>
+            </div>
+        </nav>
+
+        <main class="flex-grow container mx-auto px-4 py-8 max-w-7xl">
+            <!-- Navegación -->
+            <div class="flex gap-4 mb-8">
+                <button id="nav-to-query" class="bg-white dark:bg-slate-800 px-6 py-3 rounded-xl shadow hover:bg-gray-50">Consulta Cliente</button>
+                <button class="bg-primary text-white px-6 py-3 rounded-xl shadow-lg">Nueva Venta</button>
+            </div>
+
+            <!-- Formulario -->
+            <div id="view-register" class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-8 border border-gray-100 dark:border-slate-700">
+                <h2 class="text-xl font-bold mb-6">Nuevo Contrato Cloud</h2>
+                
+                <form id="register-form" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Campos Básicos -->
+                        <input type="text" id="reg-name" placeholder="Nombre Completo" required class="p-2 border rounded bg-transparent w-full">
+                        <input type="text" id="reg-curp" placeholder="CURP" required class="p-2 border rounded bg-transparent w-full uppercase" maxlength="18">
+                        <input type="email" id="reg-email" placeholder="Correo Electrónico" required class="p-2 border rounded bg-transparent w-full">
+                        <input type="date" id="reg-dob" required class="p-2 border rounded bg-transparent w-full">
+                        
+                        <select id="reg-state" class="p-2 border rounded bg-transparent w-full">
+                            <!-- Llenado por JS -->
+                        </select>
+
+                        <!-- Línea 1 -->
+                        <div class="col-span-2 bg-blue-50 dark:bg-slate-700 p-4 rounded">
+                            <p class="font-bold text-sm mb-2">Línea Principal</p>
+                            <div class="flex gap-4">
+                                <input type="tel" id="reg-phone" placeholder="Teléfono (10)" required class="p-2 border rounded w-1/2">
+                                <input type="number" id="reg-nip" placeholder="NIP (4)" required class="p-2 border rounded w-1/2">
+                            </div>
+                        </div>
+
+                        <!-- Línea 2 -->
+                        <div class="col-span-2 bg-gray-50 dark:bg-slate-700/50 p-4 rounded border-dashed border">
+                            <p class="font-bold text-sm mb-2 text-gray-500">Línea Adicional (Opcional)</p>
+                            <div class="flex gap-4">
+                                <input type="tel" id="reg-phone-2" placeholder="Teléfono (10)" class="p-2 border rounded w-1/2 bg-transparent">
+                                <input type="number" id="reg-nip-2" placeholder="NIP (4)" class="p-2 border rounded w-1/2 bg-transparent">
+                            </div>
+                        </div>
+
+                        <select id="reg-plan" class="p-2 border rounded bg-transparent w-full">
+                            <option value="basic">Plan S</option>
+                            <option value="medium" selected>Plan M</option>
+                            <option value="premium">Plan L</option>
+                        </select>
+                        
+                        <select id="reg-seller" class="p-2 border rounded bg-transparent w-full">
+                            <!-- Llenado por JS -->
+                        </select>
+                    </div>
+
+                    <div class="flex justify-end pt-4">
+                        <button type="submit" id="btn-submit" class="bg-success text-white px-8 py-3 rounded-lg hover:bg-green-600 shadow-lg transition-all">
+                            <i class="fa-solid fa-cloud-upload mr-2"></i> Registrar Venta
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Contenedor Oculto PDF (Requerido para generar el contrato) -->
+    <div id="contract-preview-container" style="position: absolute; left: -9999px; width: 210mm; background: white; color: black; padding: 20mm;">
+        <h1 style="border-bottom: 2px solid #00C8F8;">CONTRATO DE SERVICIOS</h1>
+        <p><strong>Folio:</strong> <span id="pdf-folio"></span></p>
+        <p><strong>Cliente:</strong> <span id="pdf-name"></span></p>
+        <p><strong>CURP:</strong> <span id="pdf-curp"></span></p>
+        <p><strong>Plan:</strong> <span id="pdf-plan"></span></p>
+        <p><strong>Teléfonos:</strong> <span id="pdf-phone"></span></p>
+        <br>
+        <p style="text-align: justify; font-size: 10pt;">El suscriptor acepta los términos y condiciones...</p>
+        <br><br><br>
+        <p style="text-align: center; border-top: 1px solid black; width: 50%; margin: 0 auto;">Firma Cliente</p>
+    </div>
+
+    <script type="module">
+        import { auth_monitor, auth_logout, ui_toggleDarkMode, db_registerClient, ui_showToast, ui_formatPhone, STATES, SELLERS, PLANS } from './utilities.js';
+
+        auth_monitor('app');
+
+        // Listeners Globales
+        document.getElementById('btn-theme').onclick = ui_toggleDarkMode;
+        document.getElementById('btn-logout').onclick = auth_logout;
+        document.getElementById('nav-to-query').onclick = () => window.location.href = 'consulta.html';
+
+        // Llenar Selects
+        const stateSelect = document.getElementById('reg-state');
+        STATES.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s;
+            opt.textContent = s;
+            stateSelect.appendChild(opt);
+        });
+
+        const sellerSelect = document.getElementById('reg-seller');
+        SELLERS.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s;
+            opt.textContent = s;
+            sellerSelect.appendChild(opt);
+        });
+
+        // Manejo del Submit
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit');
+            
+            // Datos del form
+            const phone1 = document.getElementById('reg-phone').value;
+            const phone2 = document.getElementById('reg-phone-2').value;
+
+            if (phone2 && phone1 === phone2) {
+                return ui_showToast('No puedes registrar el mismo número dos veces', 'error');
+            }
+
+            const clientData = {
+                name: document.getElementById('reg-name').value,
+                curp: document.getElementById('reg-curp').value.toUpperCase(),
+                email: document.getElementById('reg-email').value,
+                dob: document.getElementById('reg-dob').value,
+                state: document.getElementById('reg-state').value,
+                phone: phone1,
+                nip: document.getElementById('reg-nip').value,
+                phone2: phone2,
+                nip2: document.getElementById('reg-nip-2').value,
+                planKey: document.getElementById('reg-plan').value,
+                seller: document.getElementById('reg-seller').value,
+                registrationDate: new Date().toISOString(),
+                folio: 'CLOUD-' + Math.floor(100000 + Math.random() * 900000)
+            };
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando en Cloud...';
+                
+                // Guardar en Firebase
+                await db_registerClient(clientData);
+                
+                ui_showToast('Venta sincronizada correctamente', 'success');
+                
+                // Generar PDF Automático antes de salir (Opcional, aquí solo preparamos datos)
+                await generatePDFLocal(clientData);
+
+                setTimeout(() => {
+                    // Redirigir a consulta para ver el resultado
+                    window.location.href = `consulta.html?curp=${clientData.curp}`;
+                }, 1500);
+
+            } catch (error) {
+                console.error(error);
+                ui_showToast(error.message || 'Error al guardar', 'error');
+                btn.disabled = false;
+                btn.innerHTML = 'Reintentar';
+            }
+        });
+
+        async function generatePDFLocal(client) {
+            const { jsPDF } = window.jspdf;
+            
+            // Llenar datos ocultos
+            document.getElementById('pdf-folio').textContent = client.folio;
+            document.getElementById('pdf-name').textContent = client.name;
+            document.getElementById('pdf-curp').textContent = client.curp;
+            document.getElementById('pdf-plan').textContent = PLANS[client.planKey].name;
+            
+            let phones = ui_formatPhone(client.phone);
+            if(client.phone2) phones += ` / ${ui_formatPhone(client.phone2)}`;
+            document.getElementById('pdf-phone').textContent = phones;
+
+            const element = document.getElementById('contract-preview-container');
+            const canvas = await html2canvas(element, { scale: 2 });
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save(`Contrato_${client.folio}.pdf`);
+        }
+    </script>
+</body>
+</html>
